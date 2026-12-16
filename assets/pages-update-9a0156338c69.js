@@ -3,13 +3,14 @@ if ('serviceWorker' in navigator) {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let reloading = false;
   let pending = false;
-  const reload = () => { if (reloading) return; reloading = true; location.reload(); };
+  const busy = () => Boolean(document.documentElement.dataset.sillyBusy);
+  const reload = () => { if (reloading || busy()) return; reloading = true; location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    if (document.hidden || performance.now() - started < 15000) reload();
+    if ((document.hidden || performance.now() - started < 15000) && !busy()) reload();
     else pending = true;
   });
-  document.addEventListener('visibilitychange', () => { if (pending && document.hidden) reload(); });
+  document.addEventListener('visibilitychange', () => { if (pending && document.hidden && !busy()) reload(); });
   const register = async () => {
     try {
       const registration = await navigator.serviceWorker.register(new URL('./sw.js', document.baseURI), { scope: './', updateViaCache: 'none' });

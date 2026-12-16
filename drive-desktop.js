@@ -46,7 +46,12 @@
   deadline = setTimeout(() => finish({ error: 'timeout' }), 170000);
 
   async function prepare() {
-    const response = await fetch('./drive-config.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    const configController = new AbortController();
+    const configTimeout = setTimeout(() => configController.abort(), 15000);
+    let response;
+    try {
+      response = await fetch('./drive-config.json', { cache: 'no-store', signal: configController.signal });
+    } finally { clearTimeout(configTimeout); }
     if (!response.ok) throw Error('웹 로그인 설정을 읽지 못했어요. 앱에서 다시 연결해 주세요.');
     const config = await response.json();
     if (config.clientId !== expectedClient) throw Error('앱과 웹의 Google 연결 설정이 달라요. 최신 앱으로 다시 연결해 주세요.');
